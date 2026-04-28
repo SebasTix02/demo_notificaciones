@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LBC — Demo Notificaciones</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:       #1A4D8F;
+  --primary-light: #EBF2FF;
+  --critical:      #E24B4A;
+  --crit-light:    #FEF2F2;
+  --crit-border:   #FECACA;
+  --warning:       #EF9F27;
+  --warn-light:    #FFFBEB;
+  --warn-border:   #FDE68A;
+  --info:          #378ADD;
+  --info-light:    #EFF6FF;
+  --info-border:   #BFDBFE;
+  --g50:  #F8FAFC;
+  --g100: #F0F2F5;
+  --g200: #E2E8F0;
+  --g400: #94A3B8;
+  --g600: #64748B;
+  --g900: #0F172A;
+  --white: #FFFFFF;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--g100);
+  min-height: 100vh;
+  color: var(--g900);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── NAVBAR ─────────────────────────────────── */
+.navbar {
+  background: var(--white);
+  border-bottom: 1px solid var(--g200);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-mark {
+  width: 40px;
+  height: 40px;
+  background: var(--primary);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+.brand-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--g400);
+  font-weight: 400;
+}
+
+.nav-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── BELL AREA (relative container for dropdown) */
+.bell-area {
+  position: relative;
+}
+
+.bell-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--g600);
+  transition: background 0.15s, color 0.15s;
+  position: relative;
+}
+
+.bell-btn:hover { background: var(--g100); color: var(--primary); }
+.bell-btn.active { background: var(--primary-light); color: var(--primary); }
+
+/* Red badge sphere */
+.bell-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 17px;
+  height: 17px;
+  background: var(--critical);
+  color: var(--white);
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--white);
+  padding: 0 3px;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  box-shadow: 0 1px 3px rgba(226,75,74,0.4);
+}
+
+.bell-badge.hidden {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+/* ── AVATAR ─────────────────────────────────── */
+.avatar {
+  width: 36px;
+  height: 36px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.avatar:hover { opacity: 0.85; }
+
+/* ── NOTIFICATION PANEL ──────────────────────── */
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 410px;
+  background: var(--white);
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.13), 0 4px 12px rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.05);
+  z-index: 9999;
+  overflow: hidden;
+  transform-origin: top right;
+  transform: scale(0.94) translateY(-6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), opacity 0.15s ease;
+}
+
+.notif-panel.open {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+  pointer-events: all;
+}
+
+.panel-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px 13px;
+  border-bottom: 1px solid var(--g200);
+}
+
+.panel-hdr-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--g900);
+}
+
+.unread-pill {
+  background: var(--primary);
+  color: var(--white);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  display: none;
+}
+
+.mark-all-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 5px 10px;
+  border-radius: 8px;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+
+.mark-all-btn:hover { background: var(--primary-light); }
+
+.notif-list {
+  max-height: 440px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.notif-list::-webkit-scrollbar { width: 4px; }
+.notif-list::-webkit-scrollbar-track { background: transparent; }
+.notif-list::-webkit-scrollbar-thumb { background: var(--g200); border-radius: 4px; }
+
+/* ── NOTIFICATION ITEM ───────────────────────── */
+.notif-item {
+  padding: 13px 16px 13px 17px;
+  border-bottom: 1px solid var(--g200);
+  border-left: 3px solid transparent;
+  transition: filter 0.15s;
+}
+
+.notif-item:last-child { border-bottom: none; }
+.notif-item:hover { filter: brightness(0.975); }
+
+.notif-item.unread            { background: var(--primary-light); border-left-color: var(--primary); }
+.notif-item.unread.critical   { background: var(--crit-light);    border-left-color: var(--critical); }
+.notif-item.unread.warning    { background: var(--warn-light);    border-left-color: var(--warning); }
+
+.notif-row {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+}
+
+/* Severity circle icon */
+.sev-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.sev-icon.critical { background: #FEE2E2; }
+.sev-icon.warning  { background: #FEF3C7; }
+.sev-icon.info     { background: #DBEAFE; }
+
+.notif-body { flex: 1; min-width: 0; }
+
+.notif-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.notif-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--g900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notif-time {
+  font-size: 11px;
+  color: var(--g400);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.notif-msg {
+  font-size: 12px;
+  color: var(--g600);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.notif-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.chip-cat  { background: #EDE9FE; color: #5B21B6; }
+
+.chip-sev.critical { background: var(--crit-light); color: var(--critical); border: 1px solid var(--crit-border); }
+.chip-sev.warning  { background: var(--warn-light);  color: #92400E;        border: 1px solid var(--warn-border); }
+.chip-sev.info     { background: var(--info-light);  color: var(--info);    border: 1px solid var(--info-border); }
+
+.notif-actions { display: flex; gap: 7px; }
+
+.btn-action {
+  flex: 1;
+  padding: 6px 0;
+  border-radius: 8px;
+  border: none;
+  background: var(--primary);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-action:hover { background: #15407A; }
+.btn-action:disabled { opacity: 0.55; cursor: default; }
+
+.btn-read {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--g200);
+  background: var(--white);
+  color: var(--g600);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+.btn-read:hover { background: var(--g100); border-color: var(--g400); }
+
+.notif-empty {
+  padding: 44px 20px;
+  text-align: center;
+  color: var(--g400);
+  font-size: 13px;
+}
+
+.panel-ftr {
+  padding: 12px 18px;
+  border-top: 1px solid var(--g200);
+  text-align: center;
+}
+
+.panel-ftr a {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+
+.panel-ftr a:hover { opacity: 0.7; }
+
+/* ── TOASTS ─────────────────────────────────── */
+#toast-root {
+  position: fixed;
+  top: 76px;
+  right: 20px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  width: 340px;
+}
+
+.toast {
+  background: var(--white);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.06);
+  overflow: hidden;
+  pointer-events: all;
+  animation: toastIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.toast.out {
+  animation: toastOut 0.22s ease forwards;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(22px) scale(0.95); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); max-height: 200px; }
+  to   { opacity: 0; transform: translateX(22px); max-height: 0; padding: 0; margin: 0; }
+}
+
+.toast-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 13px 11px;
+}
+
+.toast-sev {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toast-sev.critical { background: #FEE2E2; }
+.toast-sev.warning  { background: #FEF3C7; }
+.toast-sev.info     { background: #DBEAFE; }
+
+.toast-text { flex: 1; min-width: 0; }
+
+.toast-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--g900);
+  margin-bottom: 2px;
+}
+
+.toast-msg {
+  font-size: 12px;
+  color: var(--g600);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.toast-x {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--g400);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  margin-top: -1px;
+  transition: color 0.15s;
+}
+
+.toast-x:hover { color: var(--g900); }
+
+.toast-prog {
+  height: 3px;
+  background: var(--g200);
+}
+
+.toast-bar {
+  height: 100%;
+  animation: shrink linear forwards;
+}
+
+.toast-bar.critical { background: var(--critical); }
+.toast-bar.warning  { background: var(--warning); }
+.toast-bar.info     { background: var(--info); }
+
+@keyframes shrink {
+  from { width: 100%; }
+  to   { width: 0; }
+}
+
+/* ── MAIN CONTENT ─────────────────────────── */
+.main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 64px - 64px);
+  padding: 32px 24px;
+}
+
+.demo-card {
+  background: var(--white);
+  border-radius: 20px;
+  border: 1px solid var(--g200);
+  padding: 48px 40px;
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.demo-icon-wrap {
+  width: 64px;
+  height: 64px;
+  background: var(--primary-light);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+
+.demo-card h2 {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--g900);
+  margin-bottom: 10px;
+}
+
+.demo-card p {
+  font-size: 14px;
+  color: var(--g600);
+  line-height: 1.65;
+}
+
+.demo-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  background: var(--primary-light);
+  color: var(--primary);
+  padding: 8px 16px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ── SIMULATION BAR ───────────────────────── */
+.sim-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: #0D2D5A;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 10px;
+  z-index: 200;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.sim-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  margin-right: 4px;
+}
+
+.sim-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+  color: var(--white);
+}
+
+.sim-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.15);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.sim-btn:active { transform: translateY(0); }
+
+.sim-btn.crit { background: #C53030; }
+.sim-btn.warn { background: var(--warning); }
+.sim-btn.inf  { background: var(--info); }
+
+.sim-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.8);
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ NAVBAR ════════════════════════════════ -->
+<nav class="navbar">
+  <div class="brand">
+    <div class="logo-mark">LBC</div>
+    <div>
+      <span class="brand-name">Little Buddy Care</span>
+      <span class="brand-sub">Panel de administración</span>
+    </div>
+  </div>
+
+  <div class="nav-right">
+
+    <!-- BELL + PANEL WRAPPER -->
+    <div class="bell-area" id="bellArea">
+      <button class="bell-btn" id="bellBtn" aria-label="Notificaciones" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </button>
+      <span class="bell-badge hidden" id="bellBadge">0</span>
+
+      <!-- NOTIFICATION PANEL -->
+      <div class="notif-panel" id="notifPanel" role="dialog" aria-label="Notificaciones">
+        <div class="panel-hdr">
+          <div class="panel-hdr-left">
+            <span class="panel-title">Notificaciones</span>
+            <span class="unread-pill" id="unreadPill">0</span>
+          </div>
+          <button class="mark-all-btn" id="markAllBtn">Marcar todas como leídas</button>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-empty">Sin notificaciones</div>
+        </div>
+        <div class="panel-ftr">
+          <a href="#">Ver todas &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVATAR -->
+    <div class="avatar">AD</div>
+  </div>
+</nav>
+
+<!-- ═══ TOAST ROOT ════════════════════════════ -->
+<div id="toast-root"></div>
+
+<!-- ═══ MAIN ══════════════════════════════════ -->
+<main class="main">
+  <div class="demo-card">
+    <div class="demo-icon-wrap">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1A4D8F" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+    </div>
+    <h2>Demo · Notificaciones en Tiempo Real</h2>
+    <p>Sistema de alertas para administradores de <strong>Little Buddy Care</strong>. Usa los botones de la barra inferior para simular eventos entrantes.</p>
+    <div class="demo-tip">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      Haz click en la campana para ver el panel
+    </div>
+  </div>
+</main>
+
+<!-- ═══ SIMULATION BAR ════════════════════════ -->
+<div class="sim-bar">
+  <span class="sim-label">Simulador&nbsp;PO</span>
+  <button class="sim-btn crit" onclick="LBC.add('force_entry')"><span class="sim-dot"></span>Ingreso Forzado</button>
+  <button class="sim-btn crit" onclick="LBC.add('incident')"><span class="sim-dot"></span>Incidente</button>
+  <button class="sim-btn warn" onclick="LBC.add('invoice')"><span class="sim-dot"></span>Factura</button>
+  <button class="sim-btn crit" onclick="LBC.add('ratio')"><span class="sim-dot"></span>Ratio</button>
+  <button class="sim-btn inf"  onclick="LBC.add('enrollment')"><span class="sim-dot"></span>Matrícula</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── TEMPLATES ──────────────────────────────── */
+  var TYPES = {
+    force_entry: {
+      title: 'Ingreso forzado de niño',
+      severity: 'critical',
+      sevLabel: 'Crítico',
+      message: 'Juan Pérez intenta ingresar a Pre-Kinder A. Personal: 2 de 3 requeridos.',
+      action: 'Autorizar ingreso',
+      category: 'Asistencia'
+    },
+    incident: {
+      title: 'Incidente crítico',
+      severity: 'critical',
+      sevLabel: 'Crítico',
+      message: 'Ana García · Sala 1 · Caída desde estructura · Requiere atención médica.',
+      action: 'Revisar incidente',
+      category: 'Incidencias'
+    },
+    invoice: {
+      title: 'Factura vencida',
+      severity: 'warning',
+      sevLabel: 'Advertencia',
+      message: 'Familia Martínez · $150.00 pendiente · 12 días vencida.',
+      action: 'Contactar familia',
+      category: 'Facturación'
+    },
+    ratio: {
+      title: 'Violación de ratio',
+      severity: 'critical',
+      sevLabel: 'Crítico',
+      message: 'Sala Cuna · 1 de 3 profesores presentes · 12 niños en el salón.',
+      action: 'Asignar personal',
+      category: 'Ratios'
+    },
+    enrollment: {
+      title: 'Matrícula pendiente',
+      severity: 'info',
+      sevLabel: 'Info',
+      message: 'Sofía López · Familia López · Ratio no asignado al aula.',
+      action: 'Configurar ratio',
+      category: 'Matrículas'
+    }
+  };
+
+  /* SVG icons per severity */
+  var ICONS = {
+    critical: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E24B4A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+    warning:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF9F27" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    info:     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#378ADD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+  };
+
+  /* ── STATE ──────────────────────────────────── */
+  var notifications = [];
+  var nextId = 1;
+  var panelOpen = false;
+
+  /* ── DOM REFS ───────────────────────────────── */
+  var bellBtn    = document.getElementById('bellBtn');
+  var bellBadge  = document.getElementById('bellBadge');
+  var bellArea   = document.getElementById('bellArea');
+  var notifPanel = document.getElementById('notifPanel');
+  var notifList  = document.getElementById('notifList');
+  var markAllBtn = document.getElementById('markAllBtn');
+  var unreadPill = document.getElementById('unreadPill');
+  var toastRoot  = document.getElementById('toast-root');
+
+  /* ── HELPERS ────────────────────────────────── */
+  function relTime(ts) {
+    var s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 5)    return 'Ahora';
+    if (s < 60)   return s + 's';
+    if (s < 3600) return Math.floor(s / 60) + 'm';
+    if (s < 86400) return Math.floor(s / 3600) + 'h';
+    return Math.floor(s / 86400) + 'd';
+  }
+
+  function unreadCount() {
+    return notifications.filter(function (n) { return !n.read; }).length;
+  }
+
+  /* ── BADGE ──────────────────────────────────── */
+  function updateBadge() {
+    var c = unreadCount();
+    if (c > 0) {
+      bellBadge.textContent = c > 99 ? '99+' : c;
+      bellBadge.classList.remove('hidden');
+      unreadPill.style.display = 'inline-flex';
+      unreadPill.textContent = c;
+    } else {
+      bellBadge.classList.add('hidden');
+      unreadPill.style.display = 'none';
+    }
+  }
+
+  /* ── PANEL ──────────────────────────────────── */
+  function openPanel() {
+    panelOpen = true;
+    notifPanel.classList.add('open');
+    bellBtn.classList.add('active');
+    bellBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closePanel() {
+    panelOpen = false;
+    notifPanel.classList.remove('open');
+    bellBtn.classList.remove('active');
+    bellBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function togglePanel() {
+    panelOpen ? closePanel() : openPanel();
+  }
+
+  bellBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    togglePanel();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (panelOpen && !bellArea.contains(e.target)) closePanel();
+  });
+
+  /* ── RENDER ─────────────────────────────────── */
+  function renderList() {
+    if (notifications.length === 0) {
+      notifList.innerHTML = '<div class="notif-empty">Sin notificaciones</div>';
+      return;
+    }
+
+    notifList.innerHTML = notifications.map(function (n) {
+      var unreadCls = !n.read ? ('unread ' + n.severity) : '';
+      var readBtn   = !n.read ? '<button class="btn-read" data-act="read" data-id="' + n.id + '">Leída</button>' : '';
+      return (
+        '<div class="notif-item ' + unreadCls + '" data-id="' + n.id + '">' +
+          '<div class="notif-row">' +
+            '<div class="sev-icon ' + n.severity + '">' + ICONS[n.severity] + '</div>' +
+            '<div class="notif-body">' +
+              '<div class="notif-meta">' +
+                '<span class="notif-title">' + n.title + '</span>' +
+                '<span class="notif-time" data-ts="' + n.ts + '">' + relTime(n.ts) + '</span>' +
+              '</div>' +
+              '<div class="notif-msg">' + n.message + '</div>' +
+              '<div class="notif-chips">' +
+                '<span class="chip chip-cat">' + n.category + '</span>' +
+                '<span class="chip chip-sev ' + n.severity + '">' + n.sevLabel + '</span>' +
+              '</div>' +
+              '<div class="notif-actions">' +
+                '<button class="btn-action" data-act="primary" data-id="' + n.id + '">' + n.action + '</button>' +
+                readBtn +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  /* Event delegation */
+  notifList.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    var id  = parseInt(btn.dataset.id, 10);
+    var act = btn.dataset.act;
+    if (act === 'read') {
+      markRead(id);
+    } else if (act === 'primary') {
+      markRead(id);
+    }
+  });
+
+  /* ── MARK READ ──────────────────────────────── */
+  function markRead(id) {
+    var n = notifications.find(function (x) { return x.id === id; });
+    if (n) n.read = true;
+    renderList();
+    updateBadge();
+  }
+
+  markAllBtn.addEventListener('click', function () {
+    notifications.forEach(function (n) { n.read = true; });
+    renderList();
+    updateBadge();
+  });
+
+  /* ── ADD NOTIFICATION ───────────────────────── */
+  function addNotification(type) {
+    var tpl = TYPES[type];
+    if (!tpl) return;
+    var notif = Object.assign({ id: nextId++, type: type, read: false, ts: Date.now() }, tpl);
+    notifications.unshift(notif);
+    renderList();
+    updateBadge();
+    openPanel();
+    showToast(notif);
+  }
+
+  /* ── TOASTS ─────────────────────────────────── */
+  function showToast(notif) {
+    var duration = notif.severity === 'critical' ? 10000 : 5000;
+    var toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML =
+      '<div class="toast-body">' +
+        '<div class="toast-sev ' + notif.severity + '">' + ICONS[notif.severity] + '</div>' +
+        '<div class="toast-text">' +
+          '<div class="toast-title">' + notif.title + '</div>' +
+          '<div class="toast-msg">' + notif.message + '</div>' +
+        '</div>' +
+        '<button class="toast-x" aria-label="Cerrar">&times;</button>' +
+      '</div>' +
+      '<div class="toast-prog">' +
+        '<div class="toast-bar ' + notif.severity + '" style="animation-duration:' + duration + 'ms"></div>' +
+      '</div>';
+
+    var tid;
+
+    function dismiss() {
+      clearTimeout(tid);
+      toast.classList.add('out');
+      setTimeout(function () { toast.remove(); }, 230);
+    }
+
+    toast.querySelector('.toast-x').addEventListener('click', dismiss);
+    tid = setTimeout(dismiss, duration);
+
+    /* newest toast on top */
+    toastRoot.insertBefore(toast, toastRoot.firstChild);
+  }
+
+  /* ── TIMESTAMP REFRESH ──────────────────────── */
+  setInterval(function () {
+    notifList.querySelectorAll('[data-ts]').forEach(function (el) {
+      el.textContent = relTime(parseInt(el.dataset.ts, 10));
+    });
+  }, 15000);
+
+  /* ── PUBLIC API ─────────────────────────────── */
+  window.LBC = { add: addNotification };
+
+  /* ── AUTO INIT ──────────────────────────────── */
+  setTimeout(function () { addNotification('force_entry'); }, 700);
+
+}());
+</script>
+</body>
+</html>
